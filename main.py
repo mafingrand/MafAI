@@ -124,10 +124,17 @@ async def receive(request: Request, secret: str):
         if is_group and not (mentioned or replied_to_bot):
             return {"ok": True}
 
-        try:
+                try:
             answer = await ask_ai(chat_id, text)
-        except Exception:
-            answer = "Не смог связаться с ИИ-сервисом. Проверь его настройки и попробуй позже."
+
+        except httpx.HTTPStatusError as e:
+            print("GROQ ERROR:", e.response.status_code)
+            print("DETAILS:", e.response.text[:1000])
+            answer = f"Ошибка ИИ-сервиса: HTTP {e.response.status_code}"
+
+        except Exception as e:
+            print("AI CONNECTION ERROR:", repr(e))
+            answer = "Не удалось подключиться к ИИ. Проверь настройки."
 
     await telegram("sendMessage", {
         "chat_id": chat_id,
